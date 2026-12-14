@@ -1,0 +1,87 @@
+{% set path = '/@' ~ user.handle %}
+{% set url = base ~ path ~ (('/' ~ entries[0].id) if detail else '') %}
+{% set title = ((entries[0].title or 'Journal entry') ~ ' — ') if detail else '' %}
+{% set title = title ~ user.display_name ~ ' (@' ~ user.handle ~ ') · Folio' %}
+{% set image = entries[0].photos[0].url if detail and entries[0].photos else user.banner_url or user.avatar_url %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:type" content="{{ 'article' if detail else 'profile' }}">
+<meta property="og:url" content="{{ url }}">
+<meta property="og:description" content="{{ (entries[0].body if detail else user.bio) | truncate(180) }}">
+{% if image %}<meta property="og:image" content="{{ base ~ image }}">{% endif %}
+<link rel="stylesheet" href="/static/folio.css">
+<link rel="icon" href="/static/mark.svg">
+<script src="/static/folio.js" defer></script>
+</head>
+<body>
+{% macro icon(name) -%}
+<svg viewBox="0 0 24 24" aria-hidden="true"><use href="/static/icons.svg#{{ name }}"/></svg>
+{%- endmacro %}
+{% macro avatar() -%}
+{% if user.avatar_url %}<img class="avatar" src="{{ user.avatar_url }}" alt="">{% else %}<span class="avatar">{{ user.display_name[0]|upper }}</span>{% endif %}
+{%- endmacro %}
+<header class="top">
+  <div class="brand"><img src="/static/mark.svg" alt="" width="30" height="30">Folio</div>
+  <button class="theme" aria-label="Toggle light and dark mode">{{ icon('moon') }}{{ icon('sun') }}</button>
+</header>
+<main>
+{% if not detail %}
+<section class="profile">
+  <div class="banner">{% if user.banner_url %}<img src="{{ user.banner_url }}" alt="">{% endif %}</div>
+  <div class="info">
+    <div class="identity">{{ avatar() }}
+      <button class="share" data-link="{{ url }}">{{ icon('share') }}Share profile</button>
+    </div>
+    <h1>{{ user.display_name }}</h1>
+    <div class="handle">@{{ user.handle }}</div>
+    {% if user.bio %}<p class="bio">{{ user.bio }}</p>{% endif %}
+    <div class="stats">
+      <span>{{ icon('book') }}<b>{{ stats.entry_count }}</b> {{ 'entry' if stats.entry_count == 1 else 'entries' }}</span>
+      <span title="Consecutive public writing days">{{ icon('flame') }}<b>{{ stats.streak }}-day streak</b></span>
+    </div>
+  </div>
+</section>
+{% else %}
+<a class="back" href="{{ path }}">{{ icon('back') }} {{ user.display_name }}’s journal</a>
+{% endif %}
+{% for entry in entries %}
+{% set link = path ~ '/' ~ entry.id %}
+{% set stamp = entry.created_at.astimezone(zone) %}
+{% set text = entry.body if detail else entry.body|preview %}
+<article class="{{ 'full' if detail else 'post' }}">
+  <a href="{{ path }}" aria-label="Profile of {{ user.display_name }}">{{ avatar() }}</a>
+  <div class="content">
+    <div class="row">
+      <div class="byline"><a href="{{ path }}">{{ user.display_name }}</a> <span>@{{ user.handle }}</span>
+        <a href="{{ link }}" class="date">· <time datetime="{{ stamp.isoformat() }}">{{ stamp.strftime('%b %-d, %Y' if detail else '%b %-d') }}</time></a>
+      </div>
+      <button aria-label="Share entry" class="share" data-link="{{ base ~ link }}">{{ icon('share') }}</button>
+    </div>
+    {% if entry.title %}
+      {% if detail %}<h1>{{ entry.title }}</h1>{% else %}<h2><a href="{{ link }}">{{ entry.title }}</a></h2>{% endif %}
+    {% endif %}
+    <div class="prose">{{ text|markdown }}</div>
+    {% if text != entry.body %}<a class="more" href="{{ link }}">Show more</a>{% endif %}
+    {% if entry.photos %}
+    <div class="grid n{{ entry.photos|length }}">
+      {% for photo in entry.photos %}
+      <a href="{{ photo.url if detail else link }}"><img src="{{ photo.url }}" loading="lazy" alt="Journal photo {{ loop.index }}"></a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</article>
+{% else %}<p class="empty">No public entries yet.</p>{% endfor %}
+{% if not detail and (page>1 or more) %}
+<nav>{% if page>1 %}<a href="?page={{ page-1 }}">← Newer entries</a>{% endif %}
+{% if more %}<a href="?page={{ page+1 }}">Older entries →</a>{% endif %}</nav>
+{% endif %}
+</main>
+<div role="status" hidden></div>
+</body></html>

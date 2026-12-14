@@ -1,0 +1,16 @@
+.local/
+.venv/
+.env
+.env.local
+__pycache__/
+.pytest_cache/
+*.pyc
+node_modules/
+.expo/
+ios/
+android/
+dist/
+.DS_Store
+.playwright-mcp/
+.ruff_cache/
+folio-source.zip
