@@ -1,10 +1,9 @@
+import os
+
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
-from . import auth, journal, media, public
-
 app = FastAPI(title="Folio", docs_url=None, redoc_url=None, openapi_url=None)
-app.include_router(auth.router)
 
 
 @app.middleware("http")
@@ -25,7 +24,22 @@ def health():
     return {"ok": True}
 
 
-app.include_router(journal.router)
-app.include_router(media.router)
-app.mount("/static", StaticFiles(directory=public.root / "static"), name="static")
-app.include_router(public.router)
+def configure():
+    if os.getenv("VERCEL") == "1":
+        from app.preview import install
+
+        install(app)
+    else:
+        from app import auth, journal, media
+
+        app.include_router(auth.router)
+        app.include_router(journal.router)
+        app.include_router(media.router)
+
+    from app import public
+
+    app.mount("/static", StaticFiles(directory=public.root / "static"), name="static")
+    app.include_router(public.router)
+
+
+configure()

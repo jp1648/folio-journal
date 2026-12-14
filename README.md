@@ -106,3 +106,9 @@ The demo journal is fictional. Sample photos are from [Unsplash](https://unsplas
 ## Public page previews
 
 <img src="docs/profile.jpeg" alt="A public journal profile on a phone" width="320"> <img src="docs/entry-dark.jpeg" alt="Single entry in dark mode" width="320">
+
+## Private Vercel demo
+
+Use the GitHub integration with project root `api`, the FastAPI preset, and `main` as the tracked branch. Keep Vercel Authentication on (Standard Protection), system environment variables enabled, and automatic assignment of production domains off. The branch filter in `api/vercel.json` limits builds to pushes to `main`. Use the generated deployment or Git branch URL, not a production domain.
+
+When `VERCEL=1`, the server serves only the fictional public journal, not the mobile backend. It accepts only generated deployment/branch hosts and rejects the production alias. Vercel Authentication is the access control; the host check is an additional precaution. Demo rows are created in temporary SQLite storage on cold start from the public seed posts, with stable entry links. No Postgres, SMTP, S3 or provider credentials are needed or used. The Docker setup continues to serve the full API.
